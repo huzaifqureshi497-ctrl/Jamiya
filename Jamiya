@@ -112,7 +112,7 @@
     lockBoard = false;
   }
 
-  startGame();
+  startGame();\window.onload
 </script>
 </body>
 </html>
