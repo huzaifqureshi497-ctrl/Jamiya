@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>टिक-टैक-टो</title>
+<meta name="claude:search" content="टिक-टैक-टो (नॉट्स एंड क्रॉसेस) का हिंदी गेम। आप X से खेलते हैं और कंप्यूटर O से। कंप्यूटर कभी न हारने वाला या आसान स्तर चुना जा सकता है। गहरे नीले रंग का सरल डिज़ाइन।">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f6fb;--surface:#ffffff;--ink:#14213d;--mute:#5b6784;--x:#e4572e;--o:#1b6ca8;--line:#d3dbe9;--win:#ffe08a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1526;--surface:#18223b;--ink:#eef2fb;--mute:#9aa7c7;--x:#ff7a52;--o:#5db4f0;--line:#2b3858;--win:#5c4a10}}
+:root[data-theme="dark"]{--bg:#0e1526;--surface:#18223b;--ink:#eef2fb;--mute:#9aa7c7;--x:#ff7a52;--o:#5db4f0;--line:#2b3858;--win:#5c4a10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+h1{font-size:2rem;margin:8px 0 4px}
+#status{color:var(--mute);margin:0 0 16px;min-height:1.6em;font-size:1.1rem}
+#board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(92vw,360px);aspect-ratio:1}
+.c{background:var(--surface);border:2px solid var(--line);border-radius:14px;font-size:clamp(2.6rem,16vw,4.4rem);font-weight:700;font-family:inherit;cursor:pointer;color:var(--ink);padding:0}
+.c:focus-visible,.btn:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+.c.x{color:var(--x)}.c.o{color:var(--o)}.c.w{background:var(--win)}
+.row{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap;justify-content:center}
+.btn{font-family:inherit;font-size:1rem;padding:10px 18px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.on{border-color:var(--o);font-weight:700}
+#score{margin-top:16px;color:var(--mute)}
+</style>
+</head>
+<body>
+<h1>टिक-टैक-टो</h1>
+<p id="status" aria-live="polite"></p>
+<div id="board"></div>
+<div class="row">
+<button class="btn on" id="hard">कठिन</button>
+<button class="btn" id="easy">आसान</button>
+<button class="btn" id="reset">नया खेल</button>
+</div>
+<div id="score"></div>
+<script>
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b,over,hard=true,sc={w:0,l:0,d:0};
+const B=document.getElementById('board'),S=document.getElementById('status');
+for(let i=0;i<9;i++){const e=document.createElement('button');e.className='c';e.setAttribute('aria-label','खाना '+(i+1));e.onclick=()=>play(i);B.appendChild(e)}
+const cells=[...B.children];
+function win(a){for(const l of L)if(a[l[0]]&&a[l[0]]===a[l[1]]&&a[l[0]]===a[l[2]])return l;return null}
+function mm(a,t){const w=win(a);if(w)return a[w[0]]==='O'?1:-1;if(a.every(Boolean))return 0;
+let best=t==='O'?-2:2;for(let i=0;i<9;i++)if(!a[i]){a[i]=t;const v=mm(a,t==='O'?'X':'O');a[i]=null;best=t==='O'?Math.max(best,v):Math.min(best,v)}return best}
+function ai(){const e=[];b.forEach((v,i)=>{if(!v)e.push(i)});
+if(!hard&&Math.random()<0.6)return e[Math.floor(Math.random()*e.length)];
+let bs=-2,m=[];for(const i of e){b[i]='O';const v=mm(b,'X');b[i]=null;if(v>bs){bs=v;m=[i]}else if(v===bs)m.push(i)}
+return m[Math.floor(Math.random()*m.length)]}
+function draw(){cells.forEach((c,i)=>{c.textContent=b[i]||'';c.className='c'+(b[i]?' '+b[i].toLowerCase():'')})}
+function end(){const w=win(b);
+if(w){w.forEach(i=>cells[i].classList.add('w'));if(b[w[0]]==='X'){S.textContent='आप जीत गए! 🎉';sc.w++}else{S.textContent='कंप्यूटर जीता।';sc.l++}over=true}
+else if(b.every(Boolean)){S.textContent='बराबरी रही।';sc.d++;over=true}
+document.getElementById('score').textContent='जीत '+sc.w+' · हार '+sc.l+' · बराबरी '+sc.d}
+function play(i){if(over||b[i])return;b[i]='X';draw();end();if(over)return;
+b[ai()]='O';draw();end();if(!over)S.textContent='आपकी बारी (X)'}
+function reset(){b=Array(9).fill(null);over=false;draw();S.textContent='आपकी बारी (X)'}
+document.getElementById('reset').onclick=reset;
+function lvl(h){hard=h;document.getElementById('hard').classList.toggle('on',h);document.getElementById('easy').classList.toggle('on',!h);reset()}
+document.getElementById('hard').onclick=()=>lvl(true);
+document.getElementById('easy').onclick=()=>lvl(false);
+reset();
+</script>
+</body>
+</html>
